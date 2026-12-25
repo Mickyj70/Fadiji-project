@@ -7,11 +7,28 @@ import {
   FaChevronDown,
   FaChevronUp,
 } from "react-icons/fa";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { formatDate } from "../lib/reports";
 
 const Landing = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openFAQ, setOpenFAQ] = useState(null);
+
+  const [summary, setSummary] = useState(null);
+
+  useEffect(() => {
+    fetch("/report-summary.json")
+      .then((res) => res.json())
+      .then(setSummary)
+      .catch((error) => console.error("Could not load the summary:", error));
+  }, []);
+
+  const stats = summary && [
+    { label: "Related reports", value: summary.total.toLocaleString() },
+    { label: `Reports in ${summary.latest.slice(0, 4)}`, value: summary.latestYear.toLocaleString() },
+    { label: "States mentioned", value: summary.states },
+    { label: "Most mentioned state", value: summary.topState },
+  ];
 
   const toggleFAQ = (index) => {
     setOpenFAQ(openFAQ === index ? null : index);
@@ -323,46 +340,19 @@ const Landing = () => {
               Outbreak Data At A Glance
             </h2>
             <p className="text-gray-400">
-              Real-time insights to help you stay informed and prepared
+              {summary
+                ? `From tweets about Lassa fever activity in Nigeria, ${formatDate(summary.earliest)} to ${formatDate(summary.latest)}`
+                : "Tweets about Lassa fever activity in Nigeria"}
             </p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-16">
-            <div className="text-center">
-              <div className="text-4xl font-bold mb-2">1,248</div>
-              <div className="text-gray-400">Total Cases</div>
-            </div>
-            <div className="text-center">
-              <div className="text-4xl font-bold mb-2">37</div>
-              <div className="text-gray-400">New Cases</div>
-            </div>
-            <div className="text-center">
-              <div className="text-4xl font-bold mb-2">4.3</div>
-              <div className="text-gray-400">Incidence Rate / 1,000</div>
-            </div>
-            <div className="text-center">
-              <div className="text-4xl font-bold mb-2">78%</div>
-              <div className="text-gray-400">Recovery Rate</div>
-            </div>
-          </div>
-
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            <div className="text-center">
-              <div className="text-4xl font-bold mb-2">214</div>
-              <div className="text-gray-400">Fatalities</div>
-            </div>
-            <div className="text-center">
-              <div className="text-4xl font-bold mb-2">9</div>
-              <div className="text-gray-400">Active States Affected</div>
-            </div>
-            <div className="text-center">
-              <div className="text-4xl font-bold mb-2">-5%</div>
-              <div className="text-gray-400">Daily Case Change</div>
-            </div>
-            <div className="text-center">
-              <div className="text-4xl font-bold mb-2">12+</div>
-              <div className="text-gray-400">Data Sources Tracked</div>
-            </div>
+            {stats?.map((s) => (
+              <div key={s.label} className="text-center">
+                <div className="text-4xl font-bold mb-2">{s.value}</div>
+                <div className="text-gray-400">{s.label}</div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
