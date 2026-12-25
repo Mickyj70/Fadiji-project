@@ -3,6 +3,9 @@
 /* v4 class-based dark mode */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Screens big enough to show the whole dashboard at once. Smaller ones scroll. */
+@custom-variant fit (@media (min-width: 1024px) and (min-height: 560px));
+
 
 /* ---------- Base resets ---------- */
 @layer base {
@@ -25,13 +28,13 @@
 }
 
 /* ---------- Your global element styles (kept) ---------- */
-/* Tip: Tailwind utilities will override these where used */
-h1 {
+/* These beat Tailwind utilities, so the dashboard (.dash) opts out of them. */
+h1:not(.dash *) {
   font-size: 3.2em;
   line-height: 1.1;
 }
 
-button {
+button:not(.dash *) {
   border-radius: 8px;
   border: 1px solid transparent;
   padding: 0.6em 1.2em;
@@ -43,8 +46,8 @@ button {
   transition: border-color 0.25s;
 }
 
-button:focus,
-button:focus-visible {
+button:not(.dash *):focus,
+button:not(.dash *):focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
 }
 
@@ -59,8 +62,31 @@ button:focus-visible {
   button { background-color: #f9f9f9; }
 } */
 
-/* index.css */
-.leaflet-container {
-  width: 100%;
-  height: 100%;
+/* ---------- Dashboard ---------- */
+.dash {
+  color-scheme: light;
+  --map-0: #e9edeb;
+  --map-1: #bfe3d0;
+  --map-2: #6fbf9a;
+  --map-3: #1f8a63;
+  --map-4: #0b4a36;
+  --map-line: #ffffff;
+  --map-selected: #111827;
+}
+
+/* On a dark page, more reports looks brighter instead of darker. */
+.dark .dash {
+  color-scheme: dark;
+  --map-0: #1f2926;
+  --map-1: #14513c;
+  --map-2: #1b7f5b;
+  --map-3: #3cb488;
+  --map-4: #a7f0cf;
+  --map-line: #0a0f0d;
+  --map-selected: #ffffff;
+}
+
+.dash :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 2px;
 }

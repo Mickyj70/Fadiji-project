@@ -1,6 +1,6 @@
-// Light to dark, so more reports always looks stronger.
-const COLORS = ["#fed7aa", "#fb923c", "#ea580c", "#9a3412"];
-export const EMPTY_COLOR = "#e5e7eb";
+// Weakest to strongest. index.css sets the light and dark values.
+const COLORS = ["var(--map-1)", "var(--map-2)", "var(--map-3)", "var(--map-4)"];
+export const EMPTY_COLOR = "var(--map-0)";
 
 /** Splits 1..max into up to four bands with round edges. */
 export function buildScale(counts) {

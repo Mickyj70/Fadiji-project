@@ -14,7 +14,6 @@ import ForgotPassword from "./components/ForgotPassword";
 import ResetPassword from "./components/ResetPassword";
 import About from "./components/About";
 import "./App.css";
-import "leaflet/dist/leaflet.css";
 
 function App() {
   const [session, setSession] = useState(null);
