@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Loader2, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, X, XCircle } from "lucide-react";
 import { toState } from "../lib/states";
 
 const MAX_LENGTH = 2000;
@@ -57,104 +57,105 @@ export default function TweetChecker({ onStateSelect }) {
     : [];
 
   return (
-    <section
-      id="check"
-      className="scroll-mt-20 rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900"
-    >
-      <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3 dark:border-gray-800">
-        <h3 className="font-semibold text-gray-900 dark:text-gray-100">
+    <section className="px-5 py-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-medium text-gray-900 dark:text-gray-100">
           Check a tweet
-        </h3>
+        </h2>
         <span className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400">
           <span
-            className={`h-2 w-2 rounded-full ${awake ? "bg-emerald-500" : "bg-gray-400"}`}
+            className={`h-1.5 w-1.5 rounded-full ${awake ? "bg-emerald-500" : "bg-gray-400"}`}
           />
           {awake ? "Model ready" : "Model waking up"}
         </span>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3 p-4">
-        <label
-          htmlFor="tweet"
-          className="block text-sm text-gray-700 dark:text-gray-300"
-        >
-          Paste a tweet or headline to see if it reports Lassa fever activity,
-          and where.
-        </label>
+      <form
+        onSubmit={handleSubmit}
+        className="mt-2.5 rounded-lg border border-gray-300 bg-white focus-within:border-emerald-600 focus-within:ring-1 focus-within:ring-emerald-600 dark:border-gray-700 dark:bg-gray-900"
+      >
         <textarea
-          id="tweet"
-          rows={4}
+          aria-label="Tweet or headline to check"
+          rows={2}
           maxLength={MAX_LENGTH}
           value={tweet}
           onChange={(e) => setTweet(e.target.value)}
-          placeholder="Lassa fever kills two in Ondo, 15 suspected cases recorded"
-          className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+          placeholder="Paste a tweet or headline to see if it reports Lassa fever activity, and where"
+          className="block w-full resize-none bg-transparent px-3 pt-2.5 text-sm text-gray-900 placeholder:text-gray-500 focus-visible:outline-none! dark:text-gray-100 dark:placeholder:text-gray-400"
         />
-        <button
-          type="submit"
-          disabled={checking || !tweet.trim()}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {checking && <Loader2 className="h-4 w-4 animate-spin" />}
-          {checking ? "Checking" : "Check tweet"}
-        </button>
+        <div className="flex justify-end p-2">
+          <button
+            type="submit"
+            disabled={checking || !tweet.trim()}
+            className="flex cursor-pointer items-center gap-1.5 rounded-md bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500 dark:disabled:bg-gray-800 dark:disabled:text-gray-400"
+          >
+            {checking && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {checking ? "Checking" : "Check"}
+          </button>
+        </div>
+      </form>
 
-        <div aria-live="polite">
-          {checking && (
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              {awake
-                ? "This usually takes about 10 seconds."
-                : "The model is waking up, so this can take up to a minute."}
-            </p>
-          )}
+      <div aria-live="polite" className="text-sm">
+        {checking && (
+          <p className="mt-2.5 text-gray-600 dark:text-gray-400">
+            {awake
+              ? "This usually takes about 10 seconds."
+              : "The model is waking up, so this can take up to a minute."}
+          </p>
+        )}
 
-          {error && (
-            <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-              {error}
-            </p>
-          )}
+        {error && <p className="mt-2.5 text-red-700 dark:text-red-400">{error}</p>}
 
-          {result && (
-            <div className="space-y-3 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-800">
-              <p className="flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-100">
-                {result.is_relevant ? (
-                  <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
-                ) : (
-                  <XCircle className="h-5 w-5 shrink-0 text-gray-500" />
-                )}
+        {result && (
+          <div className="mt-2.5 flex items-start gap-2">
+            {result.is_relevant ? (
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            ) : (
+              <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" />
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="font-medium text-gray-900 dark:text-gray-100">
                 {result.is_relevant
                   ? "Related to Lassa fever activity"
                   : "Unrelated to Lassa fever activity"}
               </p>
-              <p className="text-gray-700 dark:text-gray-300">
+              <p className="text-xs text-gray-600 dark:text-gray-400">
                 Probability that it is related: {(result.score * 100).toFixed(1)}%
               </p>
               {result.is_relevant &&
                 (states.length ? (
-                  <div className="flex flex-wrap items-center gap-2 text-gray-700 dark:text-gray-300">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400">
                     Show on map:
                     {states.map((s) => (
                       <button
                         key={s}
                         type="button"
                         onClick={() => onStateSelect(s)}
-                        className="rounded-full border border-emerald-600 px-3 py-1 text-sm text-emerald-800 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+                        className="cursor-pointer rounded-md bg-emerald-50 px-2 py-1 font-medium text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-300 dark:hover:bg-emerald-900"
                       >
                         {s}
                       </button>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-gray-700 dark:text-gray-300">
+                  <p className="text-xs text-gray-600 dark:text-gray-400">
                     {result.location
                       ? `Location: ${result.location}. No Nigerian state named.`
                       : "No Nigerian state named."}
                   </p>
                 ))}
             </div>
-          )}
-        </div>
-      </form>
+            <button
+              type="button"
+              aria-label="Clear result"
+              onClick={() => setResult(null)}
+              className="cursor-pointer rounded-md p-1 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

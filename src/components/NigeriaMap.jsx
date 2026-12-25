@@ -1,48 +1,121 @@
-import { useMemo } from "react";
-import { MapContainer, TileLayer, GeoJSON } from "react-leaflet";
-import "leaflet/dist/leaflet.css";
+import { useMemo, useState } from "react";
 import * as topojson from "topojson-client";
 import nigeriaTopoJSON from "../../public/nigeria-states.json";
 import { buildScale, colorFor, EMPTY_COLOR } from "../lib/mapScale";
 import { toState } from "../lib/states";
 
-const nigeria = topojson.feature(
-  nigeriaTopoJSON,
-  nigeriaTopoJSON.objects.NGA_adm1
-);
-// The file also has a "Water body" shape (Lake Chad), which isn't a state.
-nigeria.features = nigeria.features.filter((f) => toState(f.properties.NAME_1));
+// Web Mercator, scaled so the country is about 1,200 units wide.
+const project = ([lon, lat]) => [
+  lon * 100,
+  -Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * (18000 / Math.PI),
+];
+
+const { shapes, viewBox } = (() => {
+  let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+  const ringPath = (ring) =>
+    `M${ring
+      .map((point) => {
+        const [x, y] = project(point);
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y);
+        maxY = Math.max(maxY, y);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join("L")}Z`;
+
+  const shapes = topojson
+    .feature(nigeriaTopoJSON, nigeriaTopoJSON.objects.NGA_adm1)
+    .features.map(({ properties, geometry }) => ({
+      state: toState(properties.NAME_1),
+      geometry,
+    }))
+    // The file also has a "Water body" shape (Lake Chad), which isn't a state.
+    .filter(({ state }) => state)
+    .map(({ state, geometry }) => {
+      const polygons =
+        geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+      return { state, d: polygons.flat().map(ringPath).join("") };
+    });
+
+  const pad = 8;
+  return {
+    shapes,
+    viewBox: [
+      minX - pad,
+      minY - pad,
+      maxX - minX + pad * 2,
+      maxY - minY + pad * 2,
+    ].join(" "),
+  };
+})();
 
 const plural = (n) => `${n} ${n === 1 ? "report" : "reports"}`;
 
+/** Click a state to select it. The State menu does the same for keyboard users. */
 export default function NigeriaMap({ counts, selectedState, onStateClick }) {
   const scale = useMemo(() => buildScale(counts), [counts]);
+  const [hover, setHover] = useState(null);
 
-  const style = (feature) => {
-    const state = toState(feature.properties.NAME_1);
-    const selected = state === selectedState;
-    return {
-      fillColor: colorFor(scale, counts[state] || 0),
-      fillOpacity: 0.85,
-      color: selected ? "#047857" : "#6b7280",
-      weight: selected ? 4 : 1,
-    };
-  };
+  const selected = shapes.find((s) => s.state === selectedState);
 
-  const onEachFeature = (feature, layer) => {
-    const state = toState(feature.properties.NAME_1);
-    layer.on({ click: () => onStateClick(state) });
-    layer.bindTooltip(
-      `<strong>${state}</strong><br/>${plural(counts[state] || 0)}`,
-      { sticky: true }
-    );
-    if (state === selectedState) layer.on("add", () => layer.bringToFront());
+  const handleMove = (e) => {
+    const state = e.target.dataset?.state;
+    if (!state || e.pointerType === "touch") return setHover(null);
+    const box = e.currentTarget.getBoundingClientRect();
+    setHover({ state, x: e.clientX - box.left, y: e.clientY - box.top });
   };
 
   return (
-    <div className="text-black dark:text-white">
-      <h3 className="text-lg font-semibold">Lassa fever reports by state</h3>
-      <div className="mt-2 mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+    <div className="flex h-full min-h-0 flex-col">
+      <div
+        className="relative min-h-0 flex-1"
+        onPointerMove={handleMove}
+        onPointerLeave={() => setHover(null)}
+      >
+        <svg
+          viewBox={viewBox}
+          role="img"
+          aria-label="Map of Nigeria, shaded by the number of reports that name each state"
+          className="h-auto w-full fit:absolute fit:inset-0 fit:h-full"
+        >
+          {shapes.map(({ state, d }) => (
+            <path
+              key={state}
+              d={d}
+              data-state={state}
+              onClick={() => onStateClick(state)}
+              className="cursor-pointer transition-opacity hover:opacity-80"
+              style={{
+                fill: colorFor(scale, counts[state] || 0),
+                stroke: "var(--map-line)",
+                strokeWidth: 1,
+              }}
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+          {/* Drawn last so its neighbours don't cover the outline */}
+          {selected && (
+            <path
+              d={selected.d}
+              className="pointer-events-none"
+              style={{ fill: "none", stroke: "var(--map-selected)", strokeWidth: 2 }}
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
+        </svg>
+        {hover && (
+          <div
+            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-md bg-gray-900 px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-lg dark:bg-white dark:text-gray-900"
+            style={{ left: hover.x, top: hover.y - 10 }}
+          >
+            <span className="font-semibold">{hover.state}</span>{" "}
+            {plural(counts[hover.state] || 0)}
+          </div>
+        )}
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-400">
         <LegendItem color={EMPTY_COLOR} label="None" />
         {scale.map((b) => (
           <LegendItem
@@ -52,25 +125,6 @@ export default function NigeriaMap({ counts, selectedState, onStateClick }) {
           />
         ))}
       </div>
-      <MapContainer
-        className="z-0"
-        style={{ height: "450px", width: "100%", borderRadius: "0.5rem" }}
-        center={[9.082, 8.6753]}
-        zoom={6}
-        scrollWheelZoom={false}
-      >
-        <TileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        />
-        {/* Leaflet binds tooltips once, so redraw when the numbers change */}
-        <GeoJSON
-          key={`${selectedState}|${JSON.stringify(counts)}`}
-          data={nigeria}
-          style={style}
-          onEachFeature={onEachFeature}
-        />
-      </MapContainer>
     </div>
   );
 }
@@ -78,10 +132,7 @@ export default function NigeriaMap({ counts, selectedState, onStateClick }) {
 function LegendItem({ color, label }) {
   return (
     <span className="flex items-center gap-1.5">
-      <span
-        className="h-4 w-4 rounded border border-gray-400"
-        style={{ backgroundColor: color }}
-      />
+      <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: color }} />
       {label}
     </span>
   );
